@@ -136,10 +136,10 @@
         <nav>
 
             <a href="{% url 'homepage' %}" class="nav-brand">⏳ EchoMe</a>
-            {% if request.custom_user %}
+            {% if request.user %}
                 <span class="nav-user">
-                    <span class="avatar">{{ request.custom_user.username|first|upper }}</span>
-                    {{ request.custom_user.username }}
+                    <span class="avatar">{{ request.user.username|first|upper }}</span>
+                    {{ request.user.username }}
                 </span>
                 <a href="{% url 'dashboard' %}">Dashboard</a>
                 <a href="{% url 'formpage' %}">Send</a>

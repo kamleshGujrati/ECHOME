@@ -86,21 +86,30 @@ class File(models.Model):
         return self.id
     
     @classmethod
-    def get_and_delete(cls,file_id):
-        try: 
-            
-            file_obj= cls.objects.get(id=file_id)
-            
-            file_bytes= file_obj.file_data
-            
+    def get_and_delete(cls, file_id):
+        try:
+            file_obj = cls.objects.get(id=file_id)
+
+            file_bytes = file_obj.file_data
+
+            if isinstance(file_bytes, memoryview):
+                file_bytes = file_bytes.tobytes()
+
+            if not isinstance(file_bytes, bytes):
+                logger.error(
+                    "Invalid file data type: %s",
+                    type(file_bytes).__name__
+                )
+                return None
+
             file_obj.delete()
-            
-            logger.info(f"File with ID {file_id} deleted.")
-            
+
+            logger.info("File with ID %s retrieved and deleted.", file_id)
+
             return file_bytes
-        
+
         except cls.DoesNotExist:
-            logger.warning(f"File with ID {file_id} not found.")
+            logger.warning("File with ID %s not found.", file_id)
             return None
         
     @classmethod

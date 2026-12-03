@@ -22,13 +22,17 @@ env_path = BASE_DIR / "deployment" / ".env"
 
 load_dotenv(dotenv_path=env_path, override=True)
 
-load_dotenv(dotenv_path=BASE_DIR / "deployment" / "redis.env", override=True)  # Load environment variables from redis.env file
-
 # Django secret key
 SECRET_KEY = os.getenv("DJANGO_SECRET_KEY", "unsafe-default-key")
 
+PRODUCTION_ENVIRONTMENT= os.getenv("PRODUCTION_ENVIRONTMENT", True)
+
+if  not PRODUCTION_ENVIRONTMENT:
+    load_dotenv(dotenv_path=BASE_DIR / "deployment" / "redis.env", override=True)  # Load environment variables from redis.env file
+
+
 # Debug mode
-DEBUG = os.getenv("DEBUG", "False") == "True"
+DEBUG = os.getenv("DEBUG", "False") == "True" if not PRODUCTION_ENVIRONTMENT else False
 
 
 # Allowed hosts
@@ -78,15 +82,16 @@ GMAIL_PASSWORD = os.getenv("GMAIL_PASSWORD")
 INSTALLED_APPS = [
     "django.contrib.auth",
     "django.contrib.contenttypes",
+    "django.contrib.sessions",     
     "django.contrib.messages",
     "django.contrib.staticfiles",
     "django.contrib.sites",
-    # definded apps
-    "accounts",     # custom User model + auth
+    
+    "accounts",
     "worker",
     "ECHOME",
+    "tests",
 ]
-
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
@@ -94,14 +99,16 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 # MIDDLEWARE
 
 MIDDLEWARE = [
-    'django.middleware.security.SecurityMiddleware',
-    'whitenoise.middleware.WhiteNoiseMiddleware',
-    'django.middleware.common.CommonMiddleware',
-    'django.middleware.csrf.CsrfViewMiddleware',
-    'django.contrib.messages.middleware.MessageMiddleware',   #
-    'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    "django.middleware.security.SecurityMiddleware",
+    "whitenoise.middleware.WhiteNoiseMiddleware",
+    "django.contrib.sessions.middleware.SessionMiddleware",     
+    "django.middleware.common.CommonMiddleware",
+    "django.middleware.csrf.CsrfViewMiddleware",
+    "django.contrib.auth.middleware.AuthenticationMiddleware",   # (replaces CustomAuthMiddleware)
+    "django.contrib.messages.middleware.MessageMiddleware",
+    "django.middleware.clickjacking.XFrameOptionsMiddleware",
 
-    'accounts.middleware.CustomAuthMiddleware', # my cutom auth middleware 
+    # 'accounts.middleware.CustomAuthMiddleware', # my cutom auth middleware 
 
 
 ]
@@ -132,6 +139,7 @@ WSGI_APPLICATION = "ECHOME.wsgi.application"
 # DATABASE
 #automatic db engine selection based on db url
 
+
 DATABASES = {
     "default": dj_database_url.parse(
         os.getenv("DB_URL", f"sqlite:///{BASE_DIR / 'db.sqlite3'}"),
@@ -139,6 +147,7 @@ DATABASES = {
         conn_health_checks=True,
     )
 }
+
 
 # -----------------------------------------
 # AUTHENTICATION & CUSTOM USER MODEL
@@ -213,8 +222,9 @@ LOGGING = {
         },
         "file": {
             "class": "logging.FileHandler",
-            "filename": "project.log",
+            "filename": BASE_DIR / "project.log",
             "formatter": "standard",
+            "encoding": "utf-8",
         },
     },
 
@@ -289,9 +299,9 @@ CELERY_BEAT_SCHEDULE = {
 
 #----------------------------------------------------------------------------------------------
 
-LOGIN_URL = 'account:login'
+LOGIN_URL = 'accounts:login'
 LOGIN_REDIRECT_URL = 'homepage'
-LOGOUT_REDIRECT_URL = 'account:login'
+LOGOUT_REDIRECT_URL = 'accounts:login'
 
 
 # SOCIALACCOUNT_PROVIDERS = {

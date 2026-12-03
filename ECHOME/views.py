@@ -5,7 +5,9 @@ from django.contrib import messages
 from .models import TimeCapsule , File
 
 from django.core.exceptions import ValidationError
-from accounts.decorators import custom_login_required
+
+from  django.contrib.auth.decorators import login_required
+
 from django.shortcuts import render ,redirect , get_object_or_404
 from worker.utility_functions import utility_functions
 from accounts.models import User
@@ -25,12 +27,12 @@ logger = logging.getLogger(__name__)
 def homepage(request):
     return render(request, 'index.html')
 
-@custom_login_required
+@login_required
 def formpage(request):
     return render(request, 'form.html')
 
 
-@custom_login_required
+@login_required
 def process_secure_upload(request):
     if request.method != 'POST':
         return JsonResponse({'error': 'Only POST requests are allowed'}, status=405)
@@ -50,7 +52,7 @@ def process_secure_upload(request):
         file_id=File.saveFile(file_bytes)
         
         capsule = TimeCapsule.create_capsule(
-            user=request.custom_user,
+            user=request.user,
             email=cleaned_data['email'],
             cid="yet to store in blockchain",
             decryption_pass=cleaned_data['decryption_password'],
@@ -73,12 +75,12 @@ def process_secure_upload(request):
         return JsonResponse({'error': str(e)}, status=400)
 
 
-@custom_login_required
+@login_required
 def dashboard(request):
     # decide user-type (example: add CharField user_type to User model)
-    user_type = getattr(request.custom_user, 'user_type', None)
+    user_type = getattr(request.user, 'user_type', None)
 
-    msgs = TimeCapsule.objects.filter(user=request.custom_user).order_by('-storage_time')
+    msgs = TimeCapsule.objects.filter(user=request.user).order_by('-storage_time')
 
     # add friendly "approx_time" (unlock_time is seconds stored)
     for m in msgs:
@@ -87,12 +89,12 @@ def dashboard(request):
     return render(request, 'dashboard.html',
                   {'messages': msgs, 'user_type': user_type})
 
-@custom_login_required
+@login_required
 def delete_time_capsule(request, id ):
-    if request.custom_user.user_type != 'dev':
-        logger.warning(f"User {request.custom_user.email} attempted to delete time capsule {id} without permission.")
+    if request.user.user_type != 'dev':
+        logger.warning(f"User {request.user.email} attempted to delete time capsule {id} without permission.")
         raise PermissionDenied
-    msg = get_object_or_404(TimeCapsule, id=id, email=request.custom_user.email)
+    msg = get_object_or_404(TimeCapsule, id=id, email=request.user.email)
     msg.status = 'deleted'
     msg.save()
     messages.success(request, "Message marked deleted.")
