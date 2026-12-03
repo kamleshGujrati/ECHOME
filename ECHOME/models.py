@@ -89,7 +89,7 @@ class File(models.Model):
     def get_and_delete(cls,file_id):
         try: 
             
-            file_obj= cls.objects.filter(id=file_id).first()
+            file_obj= cls.objects.get(id=file_id)
             
             file_bytes= file_obj.file_data
             
@@ -99,7 +99,7 @@ class File(models.Model):
             
             return file_bytes
         
-        except File.DoesNotExist:
+        except cls.DoesNotExist:
             logger.warning(f"File with ID {file_id} not found.")
             return None
         

@@ -144,7 +144,7 @@ class FilebaseIPFS:
                         Bucket=self.bucket,
                         Key=obj['Key']
                     )['Metadata']
-                    if metadata.get('cid') == cid:
+                    if metadata.get('Cid') == cid:
                         object_key = obj['Key']
                         break
                 if object_key:
@@ -161,7 +161,3 @@ class FilebaseIPFS:
         except Exception as e:
             print(f"Deletion failed for CID {cid[:5]}...: {str(e)}")
             return False
-
-# ipfs = FilebaseIPFS()
-#
-# print(ipfs.get_file_by_cid("QmfMsrAi7qtd1Fq6QDkJHVsE19vKYwrFCZhPxBxfsgjjSE"))

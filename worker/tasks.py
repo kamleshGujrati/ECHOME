@@ -15,9 +15,9 @@ from .utility_functions import utility_functions
 from celery import shared_task
 from celery.utils.log import get_task_logger
 
-contract = ChainContract()  # contract object
-utility_client = utility_functions()
-ipfsClient = FilebaseIPFS()  # filebase object
+contract = None     # ChainContract()  # contract object
+utility_client = None  #utility_functions()
+ipfsClient = None # FilebaseIPFS()  # filebase object
 
 
 
@@ -37,7 +37,11 @@ def send_notification( ):
     try:
 
         logger.info("Executing notification  task")
-
+        
+        if not contract :
+            global contract
+            contract = ChainContract()
+            
         expired_data = contract.get_expired_data()
         if not expired_data:
             logger.info("No expired data found")
@@ -59,7 +63,7 @@ def send_notification( ):
             try:
                 cid = cid.decode('utf-8').strip('\x00').strip() if isinstance(cid,bytes) else cid.strip()
 
-                print("for cid",cid)
+                print("for cid",cid[:7],".....")
                 capsules = TimeCapsule.objects.filter(cid=cid[-12:],status="pending")
                 if capsules.count() == 1:
                     capsule = capsules[0]
@@ -97,11 +101,15 @@ def send_notification( ):
 
             logger.info(f"Retrieving file for CID {cid[:7]}... from IPFS")
             
-            file_dict = ipfsClient.get_file_by_cid(cid)
+            if not ipfsClient:
+                global ipfsClient
+                ipfsClient = FilebaseIPFS()
+            
+            file_dict = ipfsClient.get_file_by_cid(cid)  #get file from ipfs
             
             if not ipfsClient.delete_file_by_cid(cid):
                 logger.info(f"failed  Deleting  file with CID {cid[:7]}... from IPFS")
-            
+    
             else :
                 logger.info(f"Deleted file with CID {cid[:7]}... from IPFS")
 

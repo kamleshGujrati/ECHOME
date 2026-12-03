@@ -14,6 +14,7 @@ class User(models.Model):
     password_hash = models.CharField(max_length=128)  # stores make_password(value)
     is_active   = models.BooleanField(default=True)
     created_at  = models.DateTimeField(default=timezone.now)
+    last_login  = models.DateTimeField(null=True, blank=True)
     faildedLoginAttempts = models.IntegerField(default=0)
     freezed_till = models.DateTimeField(default=timezone.now)
     user_type   = models.CharField(max_length=20, default='regular')
@@ -44,7 +45,9 @@ class User(models.Model):
         self.faildedLoginAttempts += 1
         self.save()
         if self.faildedLoginAttempts >= 3:
-            self.freeze_account(10*(2**(self.faildedLoginAttempts -10)))  # exponential backoff
+            # 3rd fail: 10s, 4th: 20s, 5th: 40s, 6th: 80s ... capped at 1 hour (3600s)
+            backoff_seconds = min(10 * (2 ** (self.faildedLoginAttempts - 3)), 3600)
+            self.freeze_account(backoff_seconds)
 
 
     def freeze_account(self, seconds):

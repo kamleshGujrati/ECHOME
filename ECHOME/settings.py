@@ -18,8 +18,6 @@ import dj_database_url
 # -----------------------------------------
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-
-
 env_path = BASE_DIR / "deployment" / ".env"
 
 load_dotenv(dotenv_path=env_path, override=True)

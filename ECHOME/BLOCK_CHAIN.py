@@ -115,7 +115,7 @@ class ChainContract:
             for i in range(len(cids)):
                 self.deleteExpired(cids[i])
 
-            return {
+            return {   
                 'cids': cids,
                 'count': len(cids)
             }
